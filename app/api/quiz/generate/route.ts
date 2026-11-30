@@ -4,6 +4,7 @@ import { getAuthorizedCourse } from "@/lib/course-domain"
 import {
   selectBankQuestions,
   generateAIQuestionsBatch,
+  normalizeQuizFormat,
   ValidatedQuestion
 } from "@/lib/quiz-engine"
 
@@ -114,7 +115,7 @@ export async function POST(request: NextRequest) {
       limitCount = 30
     }
 
-    const chosenFormat = format ? String(format).trim() : "MCQ"
+    const chosenFormat = normalizeQuizFormat(format || "MCQ")
     const trimmedTopic = topic && String(topic).trim() !== "" ? String(topic).trim() : "General Course Review"
     const quizMode = mode === "practice" || mode === "mixed" ? mode : "ai"
 

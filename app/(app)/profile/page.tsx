@@ -150,7 +150,7 @@ export default function ProfilePage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Profile" description="Your JositeX account and academic identity.">
+      <PageHeader title="Profile" description="Your MedHaven account and medical-student profile.">
         <Button variant="outline" asChild>
           <Link href="/settings"><Settings className="mr-2 size-4" />Settings</Link>
         </Button>
@@ -251,7 +251,7 @@ export default function ProfilePage() {
             <CardContent className="flex flex-col gap-3 text-sm">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <CalendarDays className="size-4" aria-hidden="true" />
-                JositeX account
+                MedHaven account
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <BookOpen className="size-4" aria-hidden="true" />

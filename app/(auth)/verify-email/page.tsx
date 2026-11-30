@@ -14,7 +14,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
 const COOLDOWN_MS = 60_000
-const cooldownKey = (email: string) => `jositex:verification-resend:${email.trim().toLowerCase()}`
+const cooldownKey = (email: string) => `medhaven:verification-resend:${email.trim().toLowerCase()}`
 
 function getSafeMessage(error: unknown, fallback: string) {
   const message = error instanceof Error ? error.message : String(error ?? "")
@@ -147,8 +147,8 @@ function VerifyEmailContent() {
           <CardDescription>Your Supabase Auth email confirmation succeeded and your session is active.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">Continue to your intended JositeX workspace.</p>
-          <Button className="w-full" onClick={() => void continueToWorkspace()}>Continue to JositeX</Button>
+          <p className="text-sm text-muted-foreground">Continue to your MedHaven dashboard.</p>
+          <Button className="w-full" onClick={() => void continueToWorkspace()}>Continue to MedHaven</Button>
         </CardContent>
       </Card>
     )
