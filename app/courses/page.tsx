@@ -56,7 +56,7 @@ type Course = {
 
 const LEVEL_ORDER = ["100L", "200L", "300L", "400L", "500L", "600L"]
 
-async function getPublicCourses(): Promise<Course[]> {
+async function getPublicCourses(): Promise<{ courses: Course[]; error: string | null }> {
   try {
     const { supabaseUrl, supabaseAnonKey } = getSupabaseConfig()
     const supabase = createClient(supabaseUrl, supabaseAnonKey)
@@ -68,20 +68,20 @@ async function getPublicCourses(): Promise<Course[]> {
 
     if (error) {
       console.error("Error fetching courses from Supabase:", error)
-      return []
+      return { courses: [], error: "The course catalogue is temporarily unavailable. Please try again shortly." }
     }
 
     const courses = (data as Course[]) || []
     console.log(`[Public Courses Page] Successfully fetched ${courses.length} courses from Supabase.`)
-    return courses
+    return { courses, error: null }
   } catch (err) {
     console.error("Unexpected error fetching public courses:", err)
-    return []
+    return { courses: [], error: "The course catalogue is temporarily unavailable. Please try again shortly." }
   }
 }
 
 export default async function CoursesPage() {
-  const courses = await getPublicCourses()
+  const { courses, error } = await getPublicCourses()
 
   // Group courses by level
   const groupedCourses: Record<string, Course[]> = {}
@@ -132,6 +132,11 @@ export default async function CoursesPage() {
 
       {/* Courses List by Level */}
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12 space-y-12">
+        {error ? (
+          <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 text-center text-sm text-destructive">
+            {error}
+          </div>
+        ) : null}
         {LEVEL_ORDER.map((level) => {
           const levelCourses = groupedCourses[level] || []
           return (
@@ -224,10 +229,10 @@ export default async function CoursesPage() {
       <section className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
         <div className="rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/10 via-card to-primary/10 p-8 sm:p-12 text-center shadow-lg">
           <h2 className="text-2xl font-bold text-foreground sm:text-3xl max-w-xl mx-auto">
-            Don't see your university?
+            Don&apos;t see your university?
           </h2>
           <p className="mt-3 text-muted-foreground max-w-lg mx-auto text-sm sm:text-base">
-            Register now and we'll notify you as soon as MedHaven expands to your medical institution.
+            Register now and we&apos;ll notify you as soon as MedHaven expands to your medical institution.
           </p>
           <div className="mt-6 flex justify-center">
             <Button asChild size="lg" className="gap-2 text-base font-semibold px-8 h-12 shadow-md">
