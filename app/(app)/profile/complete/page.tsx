@@ -43,7 +43,7 @@ export default function ProfileCompletePage() {
   const [faculty, setFaculty] = useState<Institution | null>(null)
   const [department, setDepartment] = useState<Department | null>(null)
   const [fullName, setFullName] = useState("")
-  const [level, setLevel] = useState("400L")
+  const [level, setLevel] = useState("")
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState("")
@@ -76,7 +76,7 @@ export default function ProfileCompletePage() {
 
       const savedProfile = existingProfile as Profile | null
       setFullName(savedProfile?.full_name || fallbackName(currentUser))
-      setLevel(savedProfile?.current_level && levels.includes(savedProfile.current_level) ? savedProfile.current_level : "400L")
+      setLevel(savedProfile?.current_level && levels.includes(savedProfile.current_level) ? savedProfile.current_level : "")
 
       // Preserve a complete existing institutional assignment. For a new or
       // legacy MedHaven profile, resolve the canonical active department by name
@@ -132,6 +132,10 @@ export default function ProfileCompletePage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!user || !department || !faculty || !university) return
+    if (!levels.includes(level)) {
+      setError("Please select your current academic level before continuing.")
+      return
+    }
     setError("")
     setIsSubmitting(true)
 
@@ -173,7 +177,7 @@ export default function ProfileCompletePage() {
               <Field><FieldLabel htmlFor="onboard-university">University</FieldLabel><input id="onboard-university" value={university ? `${university.name}${university.shortName ? ` (${university.shortName})` : ""}` : ""} readOnly className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm" /></Field>
               <Field><FieldLabel htmlFor="onboard-faculty">Faculty</FieldLabel><input id="onboard-faculty" value={faculty?.name || ""} readOnly className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm" /></Field>
               <Field><FieldLabel htmlFor="onboard-department">Department</FieldLabel><input id="onboard-department" value={department?.name || ""} readOnly className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm" /></Field>
-              <Field><FieldLabel htmlFor="onboard-level">Level / Academic Year</FieldLabel><select id="onboard-level" value={level} onChange={(event) => setLevel(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required>{levels.map((item) => <option key={item} value={item}>{item}{item === "600L" ? " (Final Year)" : ""}</option>)}</select></Field>
+              <Field><FieldLabel htmlFor="onboard-level">Level / Academic Year</FieldLabel><select id="onboard-level" value={level} onChange={(event) => setLevel(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required><option value="" disabled>Select your level</option>{levels.map((item) => <option key={item} value={item}>{item}{item === "600L" ? " (Final Year)" : ""}</option>)}</select></Field>
             </FieldGroup>
             <Button type="submit" className="w-full" disabled={isSubmitting || !department}>{isSubmitting ? "Saving..." : "Save and Access MedHaven"}</Button>
           </form>
