@@ -1,26 +1,20 @@
-import type { Metadata } from 'next'
-import './globals.css'
+import type { Metadata } from "next"
+import "./globals.css"
 import { ThemeProvider } from "@/components/providers/theme-provider"
-import { AuthProvider } from '@/components/providers/AuthProvider'
-import { PwaProvider } from '@/components/providers/pwa-provider'
+import { AuthProvider } from "@/components/providers/AuthProvider"
+import { PwaProvider } from "@/components/providers/pwa-provider"
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://medhaven.onrender.com'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://medhaven.onrender.com"),
   title: {
-    default: 'JositeX — University Academic Ecosystem',
-    template: '%s | JositeX',
+    default: "MedHaven — The Digital Workspace for Nigerian Medical Scholars",
+    template: "%s | MedHaven",
   },
-  description: 'JositeX connects the University of Jos academic community to department-focused digital workspaces.',
-  applicationName: 'JositeX',
-  manifest: '/manifest.json',
-  icons: {
-    icon: '/logo.png',
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'default',
-    title: 'JositeX',
-  },
+  description: "Free access to course-specific past questions, AI quizzes, flashcards, and verified lecturer slides tailored for MBBS excellence.",
+  applicationName: "MedHaven",
+  manifest: "/manifest.json",
+  icons: { icon: "/logo.png" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "MedHaven" },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -29,9 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans antialiased">
         <ThemeProvider>
           <AuthProvider>
-            <PwaProvider>
-              {children}
-            </PwaProvider>
+            <PwaProvider>{children}</PwaProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

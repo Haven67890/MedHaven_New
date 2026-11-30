@@ -62,7 +62,7 @@ function RegisterContent() {
 
   return (
     <Card className="border-border shadow-xl shadow-primary/5">
-      <CardHeader><CardTitle className="text-2xl">Create your account</CardTitle><CardDescription>Register for JositeX and your department academic workspace.</CardDescription></CardHeader>
+      <CardHeader><CardTitle className="text-2xl">Create your account</CardTitle><CardDescription>Register for MedHaven and your medical study platform.</CardDescription></CardHeader>
       <CardContent>
         <form aria-label="Register account" className="flex flex-col gap-6" onSubmit={handleSubmit}>
           {(error || errorQuery) ? <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/15 p-4 text-sm text-destructive"><p>{error || errorQuery}</p></div> : null}
@@ -75,7 +75,7 @@ function RegisterContent() {
           <Button type="submit" className="w-full" disabled={isSubmitting}>{isSubmitting ? "Creating account..." : "Create account"}</Button>
           <div className="flex items-center gap-3"><Separator className="flex-1" /><span className="text-xs uppercase tracking-wider text-muted-foreground">or</span><Separator className="flex-1" /></div>
           <Button type="button" variant="outline" className="w-full" onClick={handleGoogleSignIn}>Sign up with Google</Button>
-          <FieldDescription className="text-center">A verification email is required before JositeX app access is granted.</FieldDescription>
+          <FieldDescription className="text-center">A verification email is required before MedHaven app access is granted.</FieldDescription>
         </form>
       </CardContent>
       <CardFooter className="justify-center border-t border-border pt-6 text-sm text-muted-foreground">Already have an account?&nbsp;<Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">Sign in</Link></CardFooter>

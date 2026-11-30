@@ -30,6 +30,28 @@ export interface ValidatedQuestion {
   subtopic?: string
 }
 
+export function normalizeQuizFormat(format: unknown): string {
+  const value = String(format || "MCQ").trim().toLowerCase().replace(/[\s_-]+/g, " ")
+  if (value === "mcq" || value === "multiple choice") return "MCQ"
+  if (value === "sba" || value === "single best answer") return "SBA"
+  if (value === "osce" || value === "osce station") return "OSCE"
+  if (value === "short answer" || value === "short") return "Short Answer"
+  if (value === "picture test" || value === "picture") return "Picture Test"
+  if (value === "steeplechase") return "Steeplechase"
+  return String(format || "MCQ").trim()
+}
+
+function parseBoolean(value: unknown): boolean | null {
+  if (typeof value === "boolean") return value
+  if (typeof value === "number" && (value === 0 || value === 1)) return value === 1
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase()
+    if (normalized === "true" || normalized === "t" || normalized === "1") return true
+    if (normalized === "false" || normalized === "f" || normalized === "0") return false
+  }
+  return null
+}
+
 export function createQuestionFingerprint(questionText: string, format: string): string {
   const normalized = `${format.toUpperCase()}:${questionText.trim().toLowerCase().replace(/\s+/g, " ")}`
   return createHash("sha256").update(normalized).digest("hex")
@@ -41,7 +63,7 @@ export function createQuestionFingerprint(questionText: string, format: string):
  */
 export function validateQuestion(raw: any, expectedFormat: string): ValidatedQuestion | null {
   if (!raw || typeof raw !== "object") return null
-  const format = expectedFormat || raw.format || "MCQ"
+  const format = normalizeQuizFormat(expectedFormat || raw.format || "MCQ")
 
   const questionText = typeof raw.question === "string" ? raw.question.trim() : typeof raw.question_text === "string" ? raw.question_text.trim() : ""
   if (!questionText || questionText.length < 5) return null
@@ -109,7 +131,8 @@ export function validateQuestion(raw: any, expectedFormat: string): ValidatedQue
       if (!item || typeof item !== "object") return null
       const statement = typeof item.statement === "string" ? item.statement.trim() : ""
       if (!statement) return null
-      const answer = Boolean(item.answer)
+      const answer = parseBoolean(item.answer)
+      if (answer === null) return null
       validTf.push({ statement, answer })
     }
 
@@ -220,7 +243,8 @@ export async function selectBankQuestions(
   supabase: any,
   params: BankSelectionParams
 ): Promise<BankSelectionResult> {
-  const { course_id, topic, subtopic, format, count, user_id, exclude_ids = [], exclude_fingerprints } = params
+  const { course_id, topic, subtopic, format: requestedFormat, count, user_id, exclude_ids = [], exclude_fingerprints } = params
+  const format = normalizeQuizFormat(requestedFormat)
   const targetCount = Math.min(Math.max(count, 1), 30)
 
   // Fetch excluded question IDs & fingerprints from user_question_history if user_id is supplied
@@ -254,7 +278,7 @@ export async function selectBankQuestions(
       .from("question_bank")
       .select("*")
       .eq("status", "active")
-      .eq("format", format)
+      .ilike("format", format)
 
     query = queryModifier(query)
 

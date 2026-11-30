@@ -411,7 +411,7 @@ export default function SettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base"><User className="size-4 text-primary" aria-hidden="true" /> Personal details</CardTitle>
-              <CardDescription>Update how your name appears across JositeX.</CardDescription>
+              <CardDescription>Update how your name appears across MedHaven.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSavePersonalDetails}>
@@ -620,7 +620,7 @@ export default function SettingsPage() {
         </MotionReveal>
 
         {/* SECTION 4: Appearance & Content */}
-        <SectionHeading title="Appearance & Content" description="How JositeX looks and filters content for you." />
+        <SectionHeading title="Appearance & Content" description="How MedHaven looks and filters content for you." />
         <MotionReveal direction="up" distance={16}>
           <Card>
             <CardHeader>

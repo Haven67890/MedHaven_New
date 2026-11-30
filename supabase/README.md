@@ -1,6 +1,6 @@
 # Supabase migrations
 
-This folder contains the timestamped SQL migrations tracked for the JositeX / MedHaven Supabase project.
+This folder contains the timestamped SQL migrations tracked for the MedHaven Supabase project.
 
 Production schema and migration history are authoritative for drift audits. Before adding a migration:
 

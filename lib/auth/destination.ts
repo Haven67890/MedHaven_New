@@ -1,11 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { appHomePath, getUserEcosystemContext } from "@/lib/jositex"
 
-export type AuthenticatedDestination = "/profile/complete" | "/dashboard" | "/medhaven" | "/politeia"
+export type AuthenticatedDestination = "/profile/complete" | "/dashboard"
 
 /**
- * The single post-auth decision point. Database identity and relationships are
- * authoritative; browser metadata is never used for authorization or routing.
+ * Resolve the post-auth destination for the standalone medical-student app.
+ * Institutional workspace membership is intentionally not part of access control.
  */
 export async function resolveAuthenticatedDestination(
   supabase: SupabaseClient,
@@ -13,14 +12,10 @@ export async function resolveAuthenticatedDestination(
 ): Promise<AuthenticatedDestination> {
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("university_id, faculty_id, department_id, current_level")
+    .select("current_level")
     .eq("id", userId)
     .maybeSingle()
 
-  if (error || !profile || !profile.university_id || !profile.faculty_id || !profile.department_id || !profile.current_level) {
-    return "/profile/complete"
-  }
-
-  const context = await getUserEcosystemContext(supabase, userId)
-  return (context ? appHomePath(context.app.slug) : "/dashboard") as AuthenticatedDestination
+  if (error || !profile?.current_level) return "/profile/complete"
+  return "/dashboard"
 }

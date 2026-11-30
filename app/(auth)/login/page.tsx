@@ -67,7 +67,7 @@ function LoginContent() {
     <Card className="border-border shadow-xl shadow-primary/5">
       <CardHeader>
         <CardTitle className="text-2xl">Welcome back</CardTitle>
-        <CardDescription>Use your JositeX email and password to continue to your department workspace.</CardDescription>
+        <CardDescription>Use your MedHaven email and password to continue to your medical study platform.</CardDescription>
       </CardHeader>
       <CardContent>
         <form aria-label="Sign in" className="flex flex-col gap-6" onSubmit={handleSubmit}>
@@ -82,7 +82,7 @@ function LoginContent() {
           <FieldDescription className="text-center">Unverified accounts are sent to email verification before app access is granted.</FieldDescription>
         </form>
       </CardContent>
-      <CardFooter className="justify-center border-t border-border pt-6 text-sm text-muted-foreground">New to JositeX?&nbsp;<Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">Create an account</Link></CardFooter>
+      <CardFooter className="justify-center border-t border-border pt-6 text-sm text-muted-foreground">New to MedHaven?&nbsp;<Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">Create an account</Link></CardFooter>
     </Card>
   )
 }
