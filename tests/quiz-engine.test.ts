@@ -5,6 +5,11 @@ import {
   selectBankQuestions,
   validateQuestion,
 } from "../lib/quiz-engine"
+import {
+  scoreGradedSubQuestions,
+  scoreSelectedAnswers,
+  scoreTrueFalseQuestions,
+} from "../lib/quiz-scoring"
 
 type Row = Record<string, unknown>
 
@@ -75,6 +80,24 @@ test("validates MCQ booleans without coercing the string false to true", () => {
   assert.equal(question.format, "MCQ")
 })
 
+test("scores answered MCQ true/false statements with positive and negative marking", () => {
+  const result = scoreTrueFalseQuestions(
+    [{ tf_options: [{ answer: true }, { answer: false }, { answer: true }] }],
+    { "0_0": true, "0_1": true }
+  )
+  assert.deepEqual(result, { score: 0, total: 3 })
+})
+
+test("maps SBA answer letters to the exact option text", () => {
+  const question = validateQuestion({
+    question_text: "Which is the best initial investigation?",
+    options: ["ECG", "CT scan", "MRI", "Ultrasound"],
+    correct_answer: "Option B",
+  }, "SBA")
+  assert.ok(question)
+  assert.equal(question.correct_answer, "CT scan")
+})
+
 test("rejects malformed MCQ and normalizes OSCE casing", () => {
   assert.equal(validateQuestion({ question_text: "Too short", tf_options: [] }, "mcq"), null)
   const osce = validateQuestion({
@@ -86,6 +109,49 @@ test("rejects malformed MCQ and normalizes OSCE casing", () => {
   }, "osce")
   assert.ok(osce)
   assert.equal(osce.format, "OSCE")
+})
+
+test("validates image-backed practical formats without requiring images for OSCE", () => {
+  const picture = validateQuestion({
+    question_text: "Identify the radiological finding shown.",
+    format: "picture_test",
+    image_bank_id: "image-1",
+    correct_answer: "Pleural effusion",
+    explanation: "Blunting of the costophrenic angle supports a pleural effusion."
+  }, "Picture Test")
+  assert.ok(picture)
+  assert.equal(picture?.format, "Picture Test")
+  assert.equal(picture?.image_bank_id, "image-1")
+
+  const steeplechase = validateQuestion({
+    question_text: "Identify the specimen and state its key clinical significance.",
+    format: "steeplechase",
+    image_bank_id: "image-2",
+    correct_answer: "Auer rods; they support acute myeloid leukaemia."
+  }, "Steeplechase")
+  assert.ok(steeplechase)
+  assert.equal(steeplechase?.format, "Steeplechase")
+
+  assert.equal(validateQuestion({
+    question_text: "Identify the radiological finding shown.",
+    correct_answer: "Pleural effusion"
+  }, "Picture Test"), null)
+})
+
+test("scores OSCE and Steeplechase sub-questions from explicit grading decisions", () => {
+  const result = scoreGradedSubQuestions(
+    [{ sub_questions: [{}, {}] }, { sub_questions: [{}] }],
+    { "0_0": true, "0_1": false, "1_0": true }
+  )
+  assert.deepEqual(result, { score: 2, total: 3 })
+})
+
+test("scores ordinary SBA selections without counting unanswered questions", () => {
+  assert.equal(scoreSelectedAnswers({
+    0: { correct: true },
+    1: { correct: false },
+    2: { correct: true },
+  }), 2)
 })
 
 test("selects validated questions with topic, course, and broad fallbacks without duplicates", async () => {

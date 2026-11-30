@@ -215,6 +215,30 @@ export function validateQuestion(raw: any, expectedFormat: string): ValidatedQue
     }
   }
 
+  if (format === "Picture Test" || format === "Steeplechase") {
+    const imageBankId = typeof raw.image_bank_id === "string" ? raw.image_bank_id.trim() : ""
+    const correctAnswer = typeof raw.correct_answer === "string" ? raw.correct_answer.trim() : ""
+    if (!imageBankId || !correctAnswer) return null
+
+    return {
+      id: raw.id,
+      question: questionText,
+      options: Array.isArray(raw.options)
+        ? raw.options.map((option: unknown) => String(option).trim()).filter(Boolean)
+        : [],
+      correct_answer: correctAnswer,
+      explanation: typeof raw.explanation === "string" && raw.explanation.trim() ? raw.explanation.trim() : "No explanation provided.",
+      image_bank_id: imageBankId,
+      difficulty: raw.difficulty || "medium",
+      high_yield_weight: Number(raw.high_yield_weight) || 1.0,
+      provenance: raw.provenance || { source: "validated" },
+      question_fingerprint: fingerprint,
+      format,
+      topic: raw.topic,
+      subtopic: raw.subtopic
+    }
+  }
+
   return null
 }
 
