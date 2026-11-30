@@ -34,6 +34,11 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { createClient } from "@/lib/supabase/client"
 import {
+  scoreGradedSubQuestions,
+  scoreSelectedAnswers,
+  scoreTrueFalseQuestions,
+} from "@/lib/quiz-scoring"
+import {
   MotionStaggerGroup,
   MotionStaggerItem,
 } from "@/components/ui/motion"
@@ -222,6 +227,7 @@ export default function QuestionBankPage() {
   // Finish states
   const [isFinished, setIsFinished] = useState(false)
   const [, setSavingAttempt] = useState(false)
+  const [attemptSaveError, setAttemptSaveError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!generating) {
@@ -339,6 +345,7 @@ export default function QuestionBankPage() {
       setGenerationError(null)
       setFallbackNotice(null)
       setNoQuestionsNotice(null)
+      setAttemptSaveError(null)
 
       const response = await fetch("/api/quiz/generate", {
         method: "POST",
@@ -439,43 +446,15 @@ export default function QuestionBankPage() {
     let totalQs = questions.length
 
     if (selectedFormat === "OSCE" || isSteeplechaseStation) {
-      let correctSubCount = 0
-      let totalSubCount = 0
-      questions.forEach((st, stIdx) => {
-        if (Array.isArray(st.sub_questions)) {
-          st.sub_questions.forEach((_, subIdx) => {
-            totalSubCount++
-            const key = `${stIdx}_${subIdx}`
-            if (gradedSubAnswers[key] === true) {
-              correctSubCount++
-            }
-          })
-        }
-      })
-      score = correctSubCount
-      totalQs = totalSubCount > 0 ? totalSubCount : questions.length
+      const subQuestionScore = scoreGradedSubQuestions(questions, gradedSubAnswers)
+      score = subQuestionScore.score
+      totalQs = subQuestionScore.total > 0 ? subQuestionScore.total : questions.length
     } else if (selectedFormat === "MCQ" && questions.some((q) => Boolean(q.tf_options))) {
-      let rawScore = 0
-      let totalStatements = 0
-      questions.forEach((q, qIdx) => {
-        if (Array.isArray(q.tf_options)) {
-          q.tf_options.forEach((tf, tfIdx) => {
-            totalStatements++
-            const userChoice = tfAnswers[`${qIdx}_${tfIdx}`]
-            if (userChoice !== undefined) {
-              if (userChoice === tf.answer) {
-                rawScore += 1
-              } else {
-                rawScore -= 1
-              }
-            }
-          })
-        }
-      })
-      score = rawScore
-      totalQs = totalStatements > 0 ? totalStatements : questions.length
+      const trueFalseScore = scoreTrueFalseQuestions(questions, tfAnswers)
+      score = trueFalseScore.score
+      totalQs = trueFalseScore.total > 0 ? trueFalseScore.total : questions.length
     } else {
-      score = Object.values(answersState).filter((a) => a.correct).length
+      score = scoreSelectedAnswers(answersState)
     }
 
     try {
@@ -547,6 +526,7 @@ export default function QuestionBankPage() {
       }
     } catch (err) {
       console.error("Failed to save quiz attempt:", err)
+      setAttemptSaveError("Your result could not be saved. You can still review this session, but it will not appear in quiz history.")
     } finally {
       setSavingAttempt(false)
     }
@@ -568,6 +548,7 @@ export default function QuestionBankPage() {
     setGenerationError(null)
     setFallbackNotice(null)
     setNoQuestionsNotice(null)
+    setAttemptSaveError(null)
   }
 
   const totalAttemptsCount = attempts.length
@@ -1107,6 +1088,11 @@ export default function QuestionBankPage() {
               </CardHeader>
 
               <CardContent className="pt-4 flex flex-col gap-6">
+                {attemptSaveError && (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
+                    {attemptSaveError}
+                  </div>
+                )}
                 {selectedFormat === "MCQ" && questions.some((q) => Boolean(q.tf_options)) ? (
                   (() => {
                     let totalStatements = 0

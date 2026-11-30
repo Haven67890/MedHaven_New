@@ -2,7 +2,7 @@
   "routes": [
     {
       "path": "/",
-      "title": "JositeX Home"
+      "title": "MedHaven Home"
     },
     {
       "path": "/about",
