@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getB2SignedUrl } from "@/lib/b2"
 import { createClient } from "@/lib/supabase/server"
 
 export async function GET(request: NextRequest) {
@@ -19,24 +20,19 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const workerUrl = process.env.CLOUDFLARE_WORKER_URL
-    if (!workerUrl) {
-      return Response.json({ error: 'Worker URL not configured' },
-        { status: 500 })
+    const decodedPath = decodeURIComponent(path)
+    const workerUrl = process.env.CLOUDFLARE_WORKER_URL?.replace(/\/$/, "")
+
+    if (workerUrl) {
+      const encodedPath = decodedPath
+        .split('/')
+        .map(segment => encodeURIComponent(segment))
+        .join('/')
+      return NextResponse.json({ url: `${workerUrl}/${encodedPath}` })
     }
 
-    const decodedPath = decodeURIComponent(path)
-    const encodedPath = decodedPath
-      .split('/')
-      .map(segment => encodeURIComponent(segment))
-      .join('/')
-
-    const workerBase = workerUrl.endsWith('/')
-      ? workerUrl.slice(0, -1)
-      : workerUrl
-
-    return Response.json({ url: `${workerBase}/${encodedPath}` })
-  } catch (err: any) {
+    return NextResponse.json({ url: await getB2SignedUrl(decodedPath, 3600) })
+  } catch (err: unknown) {
     console.error("Error generating preview presigned URL:", err)
     return NextResponse.json({ error: "Preview unavailable" }, { status: 404 })
   }
