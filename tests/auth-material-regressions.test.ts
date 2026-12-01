@@ -26,6 +26,22 @@ function withEnv(key: string, value: string | undefined, callback: () => void) {
   }
 }
 
+function withEnvs(values: Record<string, string | undefined>, callback: () => void) {
+  const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]))
+  for (const [key, value] of Object.entries(values)) {
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+  }
+  try {
+    callback()
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  }
+}
+
 function withWindow(origin: string | undefined, callback: () => void) {
   const previous = (globalThis as { window?: unknown }).window
   if (origin === undefined) {
@@ -44,8 +60,19 @@ function withWindow(origin: string | undefined, callback: () => void) {
   }
 }
 
-test("falls back from stale localhost configuration to the actual production request origin", () => {
-  withEnv("NEXT_PUBLIC_SITE_URL", "https://localhost:10000", () => {
+test("production always uses the canonical origin despite stale localhost configuration and internal URLs", () => {
+  withEnvs({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://localhost:10000" }, () => {
+    assert.equal(
+      getRequestSiteOrigin(new Request("http://localhost:10000/api/auth/callback", {
+        headers: { host: "evil.example", "x-forwarded-host": "evil.example", "x-forwarded-proto": "http" },
+      })),
+      "https://medhaven.onrender.com",
+    )
+  })
+})
+
+test("production callback requests on the canonical origin remain canonical", () => {
+  withEnvs({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: undefined }, () => {
     assert.equal(
       getRequestSiteOrigin(new Request("https://medhaven.onrender.com/api/auth/callback")),
       "https://medhaven.onrender.com",
@@ -54,7 +81,7 @@ test("falls back from stale localhost configuration to the actual production req
 })
 
 test("uses the production callback URL and preserves only safe next paths", () => {
-  withEnv("NEXT_PUBLIC_SITE_URL", "https://medhaven.onrender.com/", () => {
+  withEnvs({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://medhaven.onrender.com/" }, () => {
     withWindow(undefined, () => {
       assert.equal(
         getAuthCallbackUrl("/library?course_id=123"),
@@ -67,16 +94,26 @@ test("uses the production callback URL and preserves only safe next paths", () =
 })
 
 test("ignores stale localhost and malicious host configuration without creating an unsafe redirect", () => {
-  withEnv("NEXT_PUBLIC_SITE_URL", "https://localhost:10000", () => {
+  withEnvs({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://localhost:10000" }, () => {
     withWindow("https://evil.example", () => {
       assert.equal(getAuthCallbackUrl("/dashboard"), "https://medhaven.onrender.com/api/auth/callback?next=%2Fdashboard")
       assert.equal(getRequestSiteOrigin(new Request("https://evil.example/api/auth/callback")), "https://medhaven.onrender.com")
     })
   })
 
-  withEnv("NEXT_PUBLIC_SITE_URL", "https://evil.example", () => {
+  withEnvs({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://evil.example" }, () => {
     assert.equal(getConfiguredSiteOrigin(), null)
     assert.equal(getRequestSiteOrigin(new Request("https://evil.example/api/auth/callback")), "https://medhaven.onrender.com")
+  })
+})
+
+test("genuine local development keeps loopback origins available", () => {
+  withEnvs({ NODE_ENV: "development", NEXT_PUBLIC_SITE_URL: "https://localhost:3000" }, () => {
+    withWindow("https://localhost:3000", () => {
+      assert.equal(getConfiguredSiteOrigin(), "https://localhost:3000")
+      assert.equal(getRequestSiteOrigin(new Request("http://localhost:3000/api/auth/callback")), "https://localhost:3000")
+      assert.equal(getAuthCallbackUrl("/dashboard"), "https://localhost:3000/api/auth/callback?next=%2Fdashboard")
+    })
   })
 })
 
