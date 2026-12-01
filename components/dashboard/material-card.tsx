@@ -118,15 +118,25 @@ function formatTypeName(type: string): string {
     .join(" ")
 }
 
+export type MaterialPresentationKind = "video" | "slideshare" | "external" | "file" | "unavailable"
+
+export function getMaterialPresentationKind(material: Pick<Material, "type" | "source_url" | "storage_path">): MaterialPresentationKind {
+  if (material.type?.toLowerCase() === "video") return "video"
+  if (getSlideDeckProvider(material.source_url)) return "slideshare"
+  if (material.storage_path || material.source_url) return material.storage_path ? "file" : "external"
+  return "unavailable"
+}
+
 export function MaterialCard({ material, onPreview }: MaterialCardProps) {
   const { user } = useAuth()
   const fileUrl = getMaterialUrl(material)
   const ext = getFileExtension(material, fileUrl)
   const isPdf = ext === "pdf" || material.type?.toLowerCase() === "pdf"
-  const isVideo = material.type?.toLowerCase() === "video"
+  const presentationKind = getMaterialPresentationKind(material)
+  const isVideo = presentationKind === "video"
 
   const slideDeckProvider = getSlideDeckProvider(material.source_url)
-  const isSlideDeck = Boolean(slideDeckProvider)
+  const isSlideDeck = presentationKind === "slideshare"
 
   const youtubeId = isVideo ? getYouTubeId(material.source_url) : null
 
@@ -283,8 +293,9 @@ export function MaterialCard({ material, onPreview }: MaterialCardProps) {
   const isOffice = isWord || isPowerPoint || ["xlsx", "xls"].includes(ext) || (material.type?.toLowerCase() === "office" && ext !== "pdf")
   const isImage = ["jpg", "jpeg", "png", "webp", "gif", "svg"].includes(ext)
   const isStoredFile = fileUrl.startsWith("/api/materials/signed-url") || Boolean(material.storage_path) || fileUrl.includes("supabase.co/storage")
+  const isUnavailable = presentationKind === "unavailable"
 
-  const showViewButton = isPdf || isOffice || isImage || isVideo || isSlideDeck
+  const showViewButton = isPdf || isOffice || isImage || isVideo || isSlideDeck || Boolean(material.source_url)
   const showDownloadButton = isStoredFile
 
   const handlePreviewClick = () => {
@@ -500,6 +511,11 @@ export function MaterialCard({ material, onPreview }: MaterialCardProps) {
             {ext && (
               <Badge variant="outline" className="text-[10px] font-mono bg-muted/10 uppercase">
                 .{ext}
+              </Badge>
+            )}
+            {isUnavailable && (
+              <Badge variant="outline" className="text-[10px] font-medium text-muted-foreground">
+                Unavailable
               </Badge>
             )}
             {copied && (

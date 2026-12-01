@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { FormEvent, Suspense, useState } from "react"
 
 import { createClient } from "@/lib/supabase/client"
+import { getAuthCallbackUrl } from "@/lib/auth/origin"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -37,7 +38,7 @@ function RegisterContent() {
         email: formattedEmail,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+          emailRedirectTo: getAuthCallbackUrl(),
           data: {
             full_name: fullName.trim(),
           },
@@ -56,7 +57,7 @@ function RegisterContent() {
 
   const handleGoogleSignIn = async () => {
     setError("")
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/api/auth/callback` } })
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: getAuthCallbackUrl() } })
     if (oauthError) setError(oauthError.message)
   }
 
