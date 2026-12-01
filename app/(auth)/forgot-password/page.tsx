@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { getAuthCallbackUrl } from "@/lib/auth/origin"
 
 const { supabaseUrl, supabaseAnonKey } = getSupabaseConfig()
 const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey)
@@ -40,7 +41,7 @@ function ForgotPasswordContent() {
 
     try {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${typeof window !== "undefined" ? window.location.origin : ""}/api/auth/callback?next=/reset-password`,
+        redirectTo: getAuthCallbackUrl("/reset-password"),
       })
 
       if (resetError) {
@@ -141,7 +142,7 @@ function ForgotPasswordContent() {
     setResendStatus(null)
 
     try {
-      const redirectTo = `${typeof window !== "undefined" ? window.location.origin : ""}/api/auth/callback?next=/reset-password`
+      const redirectTo = getAuthCallbackUrl("/reset-password")
       const { error: resendError } = await supabase.auth.resetPasswordForEmail(formattedEmail, {
         redirectTo,
       })

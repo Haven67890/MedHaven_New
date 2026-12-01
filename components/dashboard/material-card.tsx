@@ -283,8 +283,9 @@ export function MaterialCard({ material, onPreview }: MaterialCardProps) {
   const isOffice = isWord || isPowerPoint || ["xlsx", "xls"].includes(ext) || (material.type?.toLowerCase() === "office" && ext !== "pdf")
   const isImage = ["jpg", "jpeg", "png", "webp", "gif", "svg"].includes(ext)
   const isStoredFile = fileUrl.startsWith("/api/materials/signed-url") || Boolean(material.storage_path) || fileUrl.includes("supabase.co/storage")
+  const isUnavailable = !material.storage_path && !material.source_url
 
-  const showViewButton = isPdf || isOffice || isImage || isVideo || isSlideDeck
+  const showViewButton = isPdf || isOffice || isImage || isVideo || isSlideDeck || Boolean(material.source_url)
   const showDownloadButton = isStoredFile
 
   const handlePreviewClick = () => {
@@ -500,6 +501,11 @@ export function MaterialCard({ material, onPreview }: MaterialCardProps) {
             {ext && (
               <Badge variant="outline" className="text-[10px] font-mono bg-muted/10 uppercase">
                 .{ext}
+              </Badge>
+            )}
+            {isUnavailable && (
+              <Badge variant="outline" className="text-[10px] font-medium text-muted-foreground">
+                Unavailable
               </Badge>
             )}
             {copied && (

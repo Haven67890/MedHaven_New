@@ -3,6 +3,7 @@
 import React, { createContext, useEffect, useMemo, useState } from 'react'
 import type { Session, Subscription } from '@supabase/supabase-js'
 import { createClient } from '../../lib/supabase/client'
+import { getAuthCallbackUrl } from '../../lib/auth/origin'
 
 type User = { id?: string; email?: string | null }
 
@@ -114,7 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const resetPassword = async (email: string) => {
     const res = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/api/auth/callback?next=/reset-password` : undefined,
+      redirectTo: getAuthCallbackUrl("/reset-password"),
     })
     if (res.error) throw res.error
     return res

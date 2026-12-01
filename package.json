@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:quiz": "tsx --test tests/quiz-engine.test.ts",
-    "migrate-b2": "tsx scripts/migrate-to-b2.ts"
+    "migrate-b2": "tsx scripts/migrate-to-b2.ts",
+    "test:regressions": "tsx --test tests/auth-material-regressions.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1116.0",

@@ -5,6 +5,7 @@ import { type EmailOtpType } from "@supabase/supabase-js"
 import { getSupabaseConfig } from "@/lib/supabase/config"
 import { resolveAuthenticatedDestination } from "@/lib/auth/destination"
 import { safeNextPath } from "@/lib/auth/redirects"
+import { getRequestSiteOrigin } from "@/lib/auth/origin"
 
 function safeErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error ?? "")
@@ -13,26 +14,10 @@ function safeErrorMessage(error: unknown) {
   return "This authentication link is invalid."
 }
 
-function isLocalOrigin(origin: string) {
-  try {
-    const hostname = new URL(origin).hostname
-    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]"
-  } catch {
-    return true
-  }
-}
-
-function getApplicationOrigin(request: Request) {
-  const requestOrigin = new URL(request.url).origin
-  const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "")
-  if (configuredOrigin && !isLocalOrigin(configuredOrigin)) return configuredOrigin
-  return requestOrigin
-}
-
 export async function GET(request: Request) {
   const url = new URL(request.url)
   const type = url.searchParams.get("type")
-  const origin = getApplicationOrigin(request)
+  const origin = getRequestSiteOrigin(request)
   const nextPath = safeNextPath(url.searchParams.get("next"), "")
   const cookieStore = await cookies()
   const { supabaseUrl, supabaseAnonKey } = getSupabaseConfig()

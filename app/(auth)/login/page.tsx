@@ -6,6 +6,7 @@ import { FormEvent, Suspense, useState } from "react"
 
 import { createClient } from "@/lib/supabase/client"
 import { safeNextPath } from "@/lib/auth/redirects"
+import { getAuthCallbackUrl } from "@/lib/auth/origin"
 import { resolveAuthenticatedDestination } from "@/lib/auth/destination"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -58,7 +59,7 @@ function LoginContent() {
     setError("")
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/api/auth/callback` },
+      options: { redirectTo: getAuthCallbackUrl(next) },
     })
     if (oauthError) setError(oauthError.message)
   }
