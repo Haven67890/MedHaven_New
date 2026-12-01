@@ -84,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email,
         password,
         options: {
+          emailRedirectTo: getAuthCallbackUrl(),
           data: {
             full_name: fullName ?? null,
           },
