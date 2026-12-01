@@ -42,8 +42,15 @@ export function materialSignedPath(path: string): string {
   return `/api/materials/signed-url?path=${encodeURIComponent(path)}`
 }
 
-export async function resolveBackblazeUrl(path: string): Promise<string> {
+export function isPublicBrandingPath(path: string, bucket = ""): boolean {
+  return (bucket === "" || bucket === "branding") && path.startsWith("branding/")
+}
+
+export async function resolveBackblazeUrl(
+  path: string,
+  fallbackSigner: (key: string, expiresIn: number) => Promise<string> = getB2SignedUrl,
+): Promise<string> {
   const workerUrl = process.env.CLOUDFLARE_WORKER_URL?.trim().replace(/\/$/, "")
   if (workerUrl) return `${workerUrl}/${encodeObjectPath(path)}`
-  return getB2SignedUrl(path, 3600)
+  return fallbackSigner(path, 3600)
 }

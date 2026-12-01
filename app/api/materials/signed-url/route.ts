@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
-import { resolveBackblazeUrl, encodeObjectPath } from "@/lib/materials/resource"
+import { isPublicBrandingPath, resolveBackblazeUrl } from "@/lib/materials/resource"
 
 const SUPABASE_PRIVATE_BUCKETS = new Set(["materials", "quiz-bank", "presentations", "research"])
 
@@ -16,11 +16,13 @@ export async function GET(request: Request) {
     return new Response("Unsupported storage bucket", { status: 400 })
   }
 
-  // Existing material storage_path values are Backblaze object keys. Supabase
-  // Storage is used only when the caller explicitly supplies a private bucket.
+  // The logo and other branding assets are intentionally public. Every other
+  // Backblaze path must be authenticated and match a visible published row.
+  const isPublicBranding = isPublicBrandingPath(path, bucket)
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
   if (isPrivateSupabaseObject) {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
     if (!user) return new Response("Unauthorized", { status: 401 })
 
     const { data, error } = await supabase.storage
@@ -32,9 +34,22 @@ export async function GET(request: Request) {
     return Response.redirect(data.signedUrl, 302)
   }
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return new Response("Unauthorized", { status: 401 })
+  if (!isPublicBranding) {
+    if (!user) return new Response("Unauthorized", { status: 401 })
+
+    const { data: material, error } = await supabase
+      .from("materials")
+      .select("id")
+      .eq("storage_path", path)
+      .eq("status", "published")
+      .limit(1)
+      .maybeSingle()
+    if (error) {
+      console.error("Unable to authorize material path:", error)
+      return new Response("Unable to authorize document", { status: 500 })
+    }
+    if (!material) return new Response("Document unavailable", { status: 404 })
+  }
 
   try {
     return Response.redirect(await resolveBackblazeUrl(path), 302)
@@ -43,5 +58,3 @@ export async function GET(request: Request) {
     return new Response("Document unavailable", { status: 502 })
   }
 }
-
-export { encodeObjectPath }
