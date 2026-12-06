@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import {
   Video,
   FileText,
@@ -105,7 +105,7 @@ function getFileExtension(materialOrUrl: Material | string | null | undefined, m
     const cleanPath = target.split("?")[0]
     const parts = cleanPath.split(".")
     return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : ""
-  } catch (e) {
+  } catch {
     return ""
   }
 }
@@ -139,6 +139,8 @@ export function MaterialCard({ material, onPreview }: MaterialCardProps) {
   const isSlideDeck = presentationKind === "slideshare"
 
   const youtubeId = isVideo ? getYouTubeId(material.source_url) : null
+  // Derived: a video source is embeddable when a valid YouTube id is present
+  const isYoutubeEmbeddable = isVideo ? Boolean(youtubeId) : true
 
   // Thumbnail states
   const [pdfThumbnail, setPdfThumbnail] = useState<string | null>(null)
@@ -147,110 +149,57 @@ export function MaterialCard({ material, onPreview }: MaterialCardProps) {
   const [isSlideDeckLoading, setIsSlideDeckLoading] = useState(false)
   const [imageError, setImageError] = useState(false)
 
-  // YouTube embedding state
-  const [isYoutubeEmbeddable, setIsYoutubeEmbeddable] = useState<boolean>(true)
-
   // UX Improvement states
   const [copied, setCopied] = useState(false)
-  const [isViewed, setIsViewed] = useState(false)
 
-  // Check reading progress from localStorage
-  useEffect(() => {
-    const checkViewed = () => {
+  // Reading progress is external state (localStorage + custom event),
+  // so read it via useSyncExternalStore instead of syncing into local state.
+  const viewedKey = `medhaven_viewed_${material.id}`
+  const subscribeViewed = useCallback((onChange: () => void) => {
+    window.addEventListener("material-viewed", onChange)
+    window.addEventListener("storage", onChange)
+    return () => {
+      window.removeEventListener("material-viewed", onChange)
+      window.removeEventListener("storage", onChange)
+    }
+  }, [])
+  const isViewed = useSyncExternalStore(
+    subscribeViewed,
+    () => {
       try {
-        const val = localStorage.getItem(`medhaven_viewed_${material.id}`)
-        setIsViewed(Boolean(val))
-      } catch (e) {
-        // Ignore
+        return localStorage.getItem(viewedKey) !== null
+      } catch {
+        return false
       }
-    }
+    },
+    () => false
+  )
 
-    checkViewed()
-
-    if (typeof window !== "undefined") {
-      window.addEventListener("material-viewed", checkViewed)
-      return () => window.removeEventListener("material-viewed", checkViewed)
-    }
-  }, [material.id])
-
-  // PDF thumbnail generator
-  useEffect(() => {
-    if (isPdf) {
-      const cacheKey = `medhaven_pdf_thumb_${material.id}`
-      if (failedPdfCache[cacheKey]) return
-      if (pdfThumbnailCache[cacheKey]) {
-        setPdfThumbnail(pdfThumbnailCache[cacheKey])
-        return
-      }
-      try {
-        const cached = localStorage.getItem(cacheKey)
-        if (cached) {
-          pdfThumbnailCache[cacheKey] = cached
-          setPdfThumbnail(cached)
-          return
-        }
-      } catch (e) {
-        // Ignore
-      }
-
-      generatePdfThumbnail()
-    }
-  }, [material.id, material.type, isPdf])
-
-  // Slide Deck thumbnail generator
-  useEffect(() => {
-    if (isSlideDeck && material.source_url) {
-      const cacheKey = material.source_url
-      if (failedSlideDeckCache[cacheKey]) return
-      if (slideDeckThumbnailCache[cacheKey]) {
-        setSlideDeckThumbnail(slideDeckThumbnailCache[cacheKey])
-        return
-      }
-
-      let active = true
-      const fetchSlideDeckThumb = async () => {
-        setIsSlideDeckLoading(true)
-        try {
-          const provider = slideDeckProvider || "slideshare"
-          const res = await fetch(getSlideEmbedApiUrl(provider, material.source_url!))
-          if (!res.ok) throw new Error("Slide deck fetch failed")
-          const data = await res.json()
-
-          if (data.thumbnail_url && active) {
-            setSlideDeckThumbnail(data.thumbnail_url)
-            slideDeckThumbnailCache[cacheKey] = data.thumbnail_url
-          }
-        } catch (err) {
-          if (active) failedSlideDeckCache[cacheKey] = true
-        } finally {
-          if (active) setIsSlideDeckLoading(false)
-        }
-      }
-      void fetchSlideDeckThumb()
-      return () => {
-        active = false
-      }
-    }
-  }, [isSlideDeck, slideDeckProvider, material.source_url])
-
-  // YouTube embeddable check: Default to true if a valid YouTube ID is present
-  useEffect(() => {
-    if (isVideo && material.source_url) {
-      if (!youtubeId) {
-        setIsYoutubeEmbeddable(false)
-        return
-      }
-      setIsYoutubeEmbeddable(true)
-    }
-  }, [isVideo, material.source_url, youtubeId])
-
-  const generatePdfThumbnail = async () => {
-    if (!fileUrl || fileUrl === "#") return
+  // PDF thumbnail generator (cache-aware)
+  const generatePdfThumbnail = useCallback(async () => {
     const cacheKey = `medhaven_pdf_thumb_${material.id}`
+    if (failedPdfCache[cacheKey]) return
+    const memoized = pdfThumbnailCache[cacheKey]
+    if (memoized) {
+      setPdfThumbnail(memoized)
+      return
+    }
+    try {
+      const cached = localStorage.getItem(cacheKey)
+      if (cached) {
+        pdfThumbnailCache[cacheKey] = cached
+        setPdfThumbnail(cached)
+        return
+      }
+    } catch {
+      // Ignore
+    }
+
+    if (!fileUrl || fileUrl === "#") return
     setIsGeneratingPdfThumb(true)
     try {
       const pdfjs = await import("pdfjs-dist")
-      pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs`
+      pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs"
 
       const loadingTask = pdfjs.getDocument(fileUrl)
       const pdf = await loadingTask.promise
@@ -271,18 +220,61 @@ export function MaterialCard({ material, onPreview }: MaterialCardProps) {
         pdfThumbnailCache[cacheKey] = dataUrl
         try {
           localStorage.setItem(cacheKey, dataUrl)
-        } catch (e) {
+        } catch {
           // Ignore
         }
       } else {
         failedPdfCache[cacheKey] = true
       }
-    } catch (err) {
+    } catch {
       failedPdfCache[cacheKey] = true
     } finally {
       setIsGeneratingPdfThumb(false)
     }
-  }
+  }, [material.id, fileUrl])
+
+  useEffect(() => {
+    if (!isPdf) return
+    void generatePdfThumbnail()
+  }, [isPdf, generatePdfThumbnail])
+
+  // Slide Deck thumbnail generator
+  useEffect(() => {
+    if (!isSlideDeck || !material.source_url) return
+    const cacheKey = material.source_url
+    let active = true
+
+    const fetchSlideDeckThumb = async () => {
+      if (failedSlideDeckCache[cacheKey]) return
+      const memoized = slideDeckThumbnailCache[cacheKey]
+      if (memoized) {
+        setSlideDeckThumbnail(memoized)
+        return
+      }
+
+      setIsSlideDeckLoading(true)
+      try {
+        const provider = slideDeckProvider || "slideshare"
+        const res = await fetch(getSlideEmbedApiUrl(provider, material.source_url!))
+        if (!res.ok) throw new Error("Slide deck fetch failed")
+        const data = await res.json()
+
+        if (data.thumbnail_url && active) {
+          setSlideDeckThumbnail(data.thumbnail_url)
+          slideDeckThumbnailCache[cacheKey] = data.thumbnail_url
+        }
+      } catch {
+        if (active) failedSlideDeckCache[cacheKey] = true
+      } finally {
+        if (active) setIsSlideDeckLoading(false)
+      }
+    }
+
+    void fetchSlideDeckThumb()
+    return () => {
+      active = false
+    }
+  }, [isSlideDeck, slideDeckProvider, material.source_url])
 
   const isWord =
     ["docx", "doc"].includes(ext) ||
@@ -319,16 +311,15 @@ export function MaterialCard({ material, onPreview }: MaterialCardProps) {
       ].slice(0, 5)
       localStorage.setItem("medhaven_recently_viewed", JSON.stringify(updated))
       window.dispatchEvent(new Event("recently-viewed-updated"))
-    } catch (e) {
+    } catch {
       // Ignore
     }
 
     if (isPdf) {
       try {
-        localStorage.setItem(`medhaven_viewed_${material.id}`, "true")
-        setIsViewed(true)
+        localStorage.setItem(viewedKey, "true")
         window.dispatchEvent(new Event("material-viewed"))
-      } catch (e) {
+      } catch {
         // Ignore
       }
     }
